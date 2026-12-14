@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>เทียบสอบสเปคหลอดไฟฟ้า LED — L&amp;E vs TOR (ฟาร์มไก่พันธุ์สีคิ้ว เฟส 1 ระยะ 2)</title>
+  <style>
+    :root {
+      --navy: #1b365d;
+      --slate: #2c3e50;
+      --bg: #f3f6fa;
+      --card: #ffffff;
+      --border: #dce3ec;
+      --text: #1f2937;
+      --muted: #64748b;
+
+      --pass-bg: #e2efda;
+      --pass-border: #86efac;
+      --pass-fg: #166534;
+
+      --partial-bg: #fff2cc;
+      --partial-border: #fcd34d;
+      --partial-fg: #854d0e;
+
+      --fail-bg: #fde2e2;
+      --fail-border: #fca5a5;
+      --fail-fg: #991b1b;
+
+      --miss-bg: #eaecef;
+      --miss-border: #cbd5e1;
+      --miss-fg: #475569;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, "Noto Sans Thai", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #1b365d 0%, #274c77 100%);
+      color: #fff;
+      padding: 24px 28px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+    }
+    .header-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    .header h1 {
+      margin: 0 0 6px 0;
+      font-size: 22px;
+      font-weight: 700;
+    }
+    .header p {
+      margin: 0;
+      font-size: 13.5px;
+      color: #dbeafe;
+    }
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+      font-family: inherit;
+    }
+    .btn:hover { opacity: 0.92; transform: translateY(-1px); }
+    .btn-light { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.3); }
+    .btn-primary { background: #3b82f6; color: #fff; }
+    .btn-reset { background: #f59e0b; color: #1f2937; }
+
+    .container {
+      max-width: 1360px;
+      margin: 22px auto 48px;
+      padding: 0 20px;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .kpi-card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 18px 20px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+    .kpi-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .kpi-value {
+      font-size: 34px;
+      font-weight: 800;
+      line-height: 1.1;
+      margin-bottom: 6px;
+      transition: color 0.25s ease;
+    }
+    .kpi-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .kpi-bar-track {
+      height: 8px;
+      background: rgba(15, 23, 42, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    .kpi-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 0.35s ease, background-color 0.25s ease;
+    }
+
+    /* Dynamic tone classes for KPI cards */
+    .tone-green { background: #f0fdf4; border-color: #86efac; }
+    .tone-green .kpi-value { color: #15803d; }
+    .tone-green .kpi-bar-fill { background: #22c55e; }
+
+    .tone-amber { background: #fffbeb; border-color: #fcd34d; }
+    .tone-amber .kpi-value { color: #b45309; }
+    .tone-amber .kpi-bar-fill { background: #f59e0b; }
+
+    .tone-red { background: #fef2f2; border-color: #fca5a5; }
+    .tone-red .kpi-value { color: #b91c1c; }
+    .tone-red .kpi-bar-fill { background: #ef4444; }
+
+    /* Stacked Distribution Bar */
+    .dist-card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 16px 20px;
+      border: 1px solid var(--border);
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .dist-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .dist-header h2 { margin: 0; font-size: 15px; color: var(--navy); }
+    .stacked-bar {
+      display: flex;
+      height: 22px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #e5e7eb;
+    }
+    .seg {
+      height: 100%;
+      transition: width 0.35s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .seg-pass { background: #22c55e; }
+    .seg-partial { background: #f59e0b; }
+    .seg-fail { background: #ef4444; }
+    .seg-miss { background: #64748b; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text);
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+    .pill.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .search-box {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      min-width: 240px;
+      font-family: inherit;
+    }
+
+    /* Main Table */
+    .table-card {
+      background: var(--card);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+      margin-bottom: 24px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    thead th {
+      background: var(--slate);
+      color: #fff;
+      text-align: left;
+      padding: 12px 12px;
+      font-weight: 600;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    tbody td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Dynamic Row Highlighting */
+    tr.status-pass td { background-color: var(--pass-bg); color: var(--pass-fg); }
+    tr.status-partial td { background-color: var(--partial-bg); color: var(--partial-fg); }
+    tr.status-fail td { background-color: var(--fail-bg); color: var(--fail-fg); }
+    tr.status-miss td { background-color: var(--miss-bg); color: var(--miss-fg); }
+
+    select.status-select {
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      border: 1.5px solid rgba(0,0,0,0.18);
+      background: #fff;
+      color: #111827;
+      cursor: pointer;
+      font-family: inherit;
+      width: 165px;
+    }
+
+    .clause-badge {
+      display: inline-block;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.65);
+    }
+    .score-cell {
+      text-align: center;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* Secondary 2-Column Section */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    .panel {
+      background: var(--card);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 18px 20px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .panel h3 {
+      margin: 0 0 12px 0;
+      font-size: 16px;
+      color: var(--navy);
+      border-bottom: 2px solid #e2e8f0;
+      padding-bottom: 8px;
+    }
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    .tag-high { background: var(--fail-bg); color: var(--fail-fg); }
+    .tag-med { background: var(--partial-bg); color: var(--partial-fg); }
+
+    .mini-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .mini-table th { background: #f1f5f9; color: var(--navy); text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
+    .mini-table td { padding: 8px; border-bottom: 1px solid #eef2f7; vertical-align: top; }
+
+    .footer-note {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 20px;
+    }
+
+    @media print {
+      .header-actions, .toolbar { display: none !important; }
+      body { background: #fff; }
+      .table-card, .kpi-card, .dist-card, .panel { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <div>
+        <h1>เทียบสอบสเปคหลอดไฟฟ้า LED — L&amp;E เทียบกับ TOR (ข้อ 3.1 – 3.14)</h1>
+        <p>โครงการ: ฟาร์มไก่พันธุ์สีคิ้ว เฟส 1 ระยะ 2 | อ้างอิงใบเสนอราคา L&amp;E เลขที่ QT26/G205888 (09/12/2026) | เปลี่ยนสถานะรายข้อเพื่อดูสีและ % อัปเดตแบบไดนามิก</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-reset" onclick="resetDefaults()">รีเซ็ตค่าเริ่มต้น</button>
+        <button class="btn btn-light" onclick="exportCSV()">Export CSV</button>
+        <button class="btn btn-primary" onclick="window.print()">พิมพ์ / บันทึก PDF</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPI Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card" id="kpi-strict">
+        <div class="kpi-title">Strict Compliance % (ผ่าน 100% เท่านั้น)</div>
+        <div class="kpi-value" id="val-strict">0.0%</div>
+        <div class="kpi-sub" id="sub-strict">0 / 14 ข้อ</div>
+        <div class="kpi-bar-track"><div class="kpi-bar-fill" id="bar-strict"></div></div>
+      </div>
+
+      <div class="kpi-card" id="kpi-weighted">
+        <div class="kpi-title">Weighted Compliance % (รวม Partial = 0.5)</div>
+        <div class="kpi-value" id="val-weighted">0.0%</div>
+        <div class="kpi-sub" id="sub-weighted">0.0 / 14 คะแนน</div>
+        <div class="kpi-bar-track"><div class="kpi-bar-fill" id="bar-weighted"></div></div>
+      </div>
+
+      <div class="kpi-card" id="kpi-max">
+        <div class="kpi-title">Potential Max % (หาก L&amp;E ยืนยันเอกสารครบ)</div>
+        <div class="kpi-value" id="val-max">0.0%</div>
+        <div class="kpi-sub" id="sub-max">Pass + Partial + Missing</div>
+        <div class="kpi-bar-track"><div class="kpi-bar-fill" id="bar-max"></div></div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-title">มูลค่าเสนอราคา L&amp;E ต่อ 1 โรงเรือน</div>
+        <div class="kpi-value" style="color: var(--navy); font-size: 28px;">159,216 บาท</div>
+        <div class="kpi-sub">รวม VAT 7% (ก่อน VAT 148,800 บาท) | 160 หลอด + 2 Controller + 8 Repeater</div>
+        <div class="kpi-sub" style="margin-top:4px; font-weight:600; color:#334155;">เฉลี่ย 995.10 บาท/หลอด (รวมระบบควบคุม+VAT)</div>
+      </div>
+    </section>
+
+    <!-- Stacked Distribution Bar -->
+    <section class="dist-card">
+      <div class="dist-header">
+        <h2>สัดส่วนผลการตรวจสอบแบบไดนามิก (Dynamic Status Distribution)</h2>
+        <span style="font-size:12.5px; color:var(--muted);">เกณฑ์สี KPI: เขียว ≥ 85% | เหลือง 60–84.9% | แดง &lt; 60%</span>
+      </div>
+      <div class="stacked-bar">
+        <div class="seg seg-pass" id="seg-pass"></div>
+        <div class="seg seg-partial" id="seg-partial"></div>
+        <div class="seg seg-fail" id="seg-fail"></div>
+        <div class="seg seg-miss" id="seg-miss"></div>
+      </div>
+      <div class="legend" id="legend-summary"></div>
+    </section>
+
+    <!-- Toolbar -->
+    <section class="toolbar">
+      <div class="filter-pills" id="filter-pills">
+        <button class="pill active" data-filter="all">ทั้งหมด (14)</button>
+        <button class="pill" data-filter="pass">ผ่าน (Pass)</button>
+        <button class="pill" data-filter="partial">ผ่านบางส่วน (Partial)</button>
+        <button class="pill" data-filter="fail">ไม่ผ่าน (Fail)</button>
+        <button class="pill" data-filter="miss">ไม่ระบุ (Missing)</button>
+      </div>
+      <input type="text" id="search-input" class="search-box" placeholder="ค้นหาข้อ TOR, หัวข้อ, สเปค..." />
+    </section>
+
+    <!-- Main Comparison Table -->
+    <section class="table-card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width:70px;">ข้อ TOR</th>
+              <th style="width:180px;">หัวข้อข้อกำหนด</th>
+              <th style="width:240px;">ข้อกำหนดตาม TOR</th>
+              <th style="width:240px;">ข้อมูลที่ L&amp;E เสนอ</th>
+              <th style="width:130px;">แหล่งอ้างอิง</th>
+              <th style="width:180px;">สถานะ (ปรับไดนามิก)</th>
+              <th style="width:85px; text-align:center;">คะแนน<br>(Strict/Wt)</th>
+              <th>หมายเหตุ / ข้อเสนอแนะ</th>
+            </tr>
+          </thead>
+          <tbody id="comparison-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Discrepancies & RFI Panels -->
+    <section class="grid-2">
+      <div class="panel">
+        <h3>จุดขัดแย้งภายในเอกสารของ L&amp;E เอง (Internal Discrepancies)</h3>
+        <table class="mini-table">
+          <thead>
+            <tr>
+              <th>หัวข้อ</th>
+              <th>ความไม่ตรงกันระหว่างเอกสาร</th>
+              <th>ระดับ</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>กำลังไฟ (Watt)</strong></td>
+              <td>QT26/G205888 ระบุ <strong>15W</strong> แต่ Spec sheet &amp; LL ระบุ <strong>16W</strong></td>
+              <td><span class="tag tag-high">สูง</span></td>
+            </tr>
+            <tr>
+              <td><strong>มาตรฐานกันน้ำ (IP)</strong></td>
+              <td>QT26/G205888 ระบุ <strong>IP66</strong> แต่ Spec sheet ระบุ <strong>IP65</strong></td>
+              <td><span class="tag tag-high">สูง</span></td>
+            </tr>
+            <tr>
+              <td><strong>ความสว่างสีน้ำเงิน</strong></td>
+              <td>Spec sheet ระบุ <strong>200 lm ± 5%</strong> แต่ LL ระบุ <strong>270 lm</strong></td>
+              <td><span class="tag tag-med">กลาง</span></td>
+            </tr>
+            <tr>
+              <td><strong>ระบบควบคุมไร้สาย</strong></td>
+              <td>ใช้ Wireless 2.4GHz (Controller 2 + Repeater 8 ตัว/หลัง) ควรยืนยันเสถียรภาพสัญญาณในโรงเรือนเหล็ก</td>
+              <td><span class="tag tag-med">กลาง</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel">
+        <h3>รายการคำถาม/เอกสารที่ควรขอเพิ่มจาก L&amp;E (RFI Checklist)</h3>
+        <table class="mini-table">
+          <thead>
+            <tr>
+              <th>ข้อ TOR</th>
+              <th>เอกสาร / คำยืนยันที่ต้องขอ</th>
+              <th>ผลต่อ %</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>3.3</strong></td>
+              <td>ยืนยันว่ารองรับไฟตกได้ถึง <strong>180Vac</strong> หรือไม่ (สเปคระบุ 207–253V)</td>
+              <td><span class="tag tag-high">+7.1%</span></td>
+            </tr>
+            <tr>
+              <td><strong>3.8</strong></td>
+              <td>ชี้แจงประสิทธิภาพแสง <strong>lm/W</strong> หรือเสนอรุ่น ≥ 120 lm/W (ปัจจุบัน 93.75–100 lm/W)</td>
+              <td><span class="tag tag-high">+7.1%</span></td>
+            </tr>
+            <tr>
+              <td><strong>3.13</strong></td>
+              <td>ขอรายงาน <strong>TM-21</strong> ยืนยันอายุการใช้งาน ≥ 50,000 ชั่วโมง</td>
+              <td><span class="tag tag-high">+7.1%</span></td>
+            </tr>
+            <tr>
+              <td><strong>3.14</strong></td>
+              <td>ขอผลทดสอบชิป LED ตามมาตรฐาน <strong>IES LM-80-15</strong> หรือเทียบเท่า</td>
+              <td><span class="tag tag-high">+7.1%</span></td>
+            </tr>
+            <tr>
+              <td><strong>3.12 / 3.6</strong></td>
+              <td>ยืนยัน Dimming Curve <strong>0–100% Flicker-free</strong> และเปิดติดทันที (Instant-on)</td>
+              <td><span class="tag tag-med">+14.3%</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="footer-note">
+      สร้างจากเอกสารในโฟลเดอร์ แสง L&amp;E (TOR ภาพหน้าจอข้อ 3.1–3.14, Spec sheet 16W, QT26/G205888, Luminaire List, SmartDim &amp; SmartLight Cutsheets)
+    </div>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "le_tor_compliance_v1";
+
+    const DEFAULT_DATA = [
+      {
+        clause: "3.1", param: "ประเภท (Type)",
+        tor: "หลอดไฟฟ้า LED Tube",
+        le: "LED TUBE T8 Warm to Blue Light (พร้อม Support, ยาว 1,193±5 mm)",
+        src: "Spec sheet, LL, QT26/G205888", status: "pass",
+        remark: "ตรงตามข้อกำหนด เป็นหลอด LED Tube T8"
+      },
+      {
+        clause: "3.2", param: "กำลังไฟฟ้า (Watt)",
+        tor: "ใช้กำลังไฟฟ้าเฉลี่ยไม่เกิน 20 วัตต์",
+        le: "16W (Spec sheet & LL) / 15W (ใบเสนอราคา QT26/G205888)",
+        src: "Spec sheet, LL, QT26/G205888", status: "pass",
+        remark: "ผ่านเกณฑ์ ≤20W ทั้งสองค่า แต่ QT (15W) ขัดแย้งกับ Spec sheet (16W) ควรยืนยันค่าจริง"
+      },
+      {
+        clause: "3.3", param: "แรงดันไฟฟ้า (Voltage)",
+        tor: "180 – 240Vac, 50Hz",
+        le: "230V +/- 10% 50Hz (ช่วงใช้งานจริง 207 – 253Vac, 50Hz)",
+        src: "Spec sheet", status: "fail",
+        remark: "ไม่ครอบคลุมช่วงไฟตก 180–206Vac ตาม TOR (เริ่มต้นที่ 207Vac)"
+      },
+      {
+        clause: "3.4", param: "ปริมาณฮาร์มอนิกกระแสเต็มพิกัด (THDi)",
+        tor: "ไม่เกิน 25%",
+        le: "THDi : 25% (Power Factor > 0.9)",
+        src: "Spec sheet", status: "pass",
+        remark: "ผ่านเกณฑ์พอดีที่เพดาน 25% แนะนำขอผลทดสอบจริงยืนยัน"
+      },
+      {
+        clause: "3.5", param: "การป้องกันแรงดันไฟกระชาก (Surge)",
+        tor: "≥ 1,000V",
+        le: "> 1 kV (> 1,000V)",
+        src: "Spec sheet", status: "pass",
+        remark: "ตรงตามข้อกำหนด (> 1 kV)"
+      },
+      {
+        clause: "3.6", param: "การเปิด – ปิด (Instant-On)",
+        tor: "ต้องสามารถเปิด-ปิดได้ทันทีโดยไม่มีการกระพริบ หรือใช้เวลาในการสว่าง",
+        le: "ระบุ Flicker : ≤ 5% แต่ไม่ระบุเวลาในการเปิดติด (Start-up time)",
+        src: "Spec sheet", status: "partial",
+        remark: "ระบุเฉพาะ Flicker ≤ 5% ยังไม่ระบุคุณสมบัติเปิดติดทันทีโดยไม่หน่วงเวลา"
+      },
+      {
+        clause: "3.7", param: "ค่าความสว่าง (Lumen)",
+        tor: "สี Warm ≥ 1,500 ลูเมน, สี Blue ≥ 130 ลูเมน",
+        le: "Warm 1,500 lm ± 5% (1,425–1,575 lm) / Blue 200 lm ± 5% (LL ระบุ 270 lm)",
+        src: "Spec sheet, LL", status: "pass",
+        remark: "ค่ามาตรฐานผ่านเกณฑ์ แต่มีข้อสังเกต ±5% และ Spec (200 lm) ไม่ตรงกับ LL (270 lm)"
+      },
+      {
+        clause: "3.8", param: "ประสิทธิภาพแสง (Efficacy lm/W)",
+        tor: "ไม่น้อยกว่า 120 ลูเมน/วัตต์",
+        le: "ไม่ระบุใน Spec — คำนวณได้ 93.75 lm/W (1,500/16W) หรือ 100 lm/W (1,500/15W)",
+        src: "คำนวณจาก Spec & QT", status: "fail",
+        remark: "ต่ำกว่าเกณฑ์ TOR (≥120 lm/W) ขาดไป 20–26.25 lm/W"
+      },
+      {
+        clause: "3.9", param: "สีแสง (Color Temp & Wavelength)",
+        tor: "Warm 3,000K, Blue >10,000K ความยาวคลื่น 450 – 470 nm",
+        le: "Warm (CCT 3,000K ± 175K), Blue (Wavelength 450 – 460 nm)",
+        src: "Spec sheet", status: "pass",
+        remark: "Warm 3,000K และความยาวคลื่นสีน้ำเงิน 450–460 nm ตรงตามช่วง 450–470 nm"
+      },
+      {
+        clause: "3.10", param: "ค่าความถูกต้องของสี (CRI)",
+        tor: "≥ 85",
+        le: "> 85 (Warm color)",
+        src: "Spec sheet", status: "pass",
+        remark: "ตรงตามข้อกำหนด (> 85)"
+      },
+      {
+        clause: "3.11", param: "มุมกระจายแสง (Beam Angle)",
+        tor: "110 องศา",
+        le: "> 110°",
+        src: "Spec sheet", status: "pass",
+        remark: "ตรงตามข้อกำหนด (> 110°)"
+      },
+      {
+        clause: "3.12", param: "การหรี่แสง (Dimmable)",
+        tor: "0 – 100% flicker free",
+        le: "Wireless 2.4 GHz dimming, Flicker ≤ 5% (ผ่าน SmartDim 0–10V × 2CH)",
+        src: "Spec sheet, SmartDim", status: "partial",
+        remark: "ไม่ระบุช่วงหรี่แสง 0–100% ชัดเจน และควรยืนยัน Flicker-free ตลอดทุกช่วงหรี่"
+      },
+      {
+        clause: "3.13", param: "อายุการใช้งาน (Lifespan)",
+        tor: "ไม่ต่ำกว่า 50,000 ชม. (อ้างอิง TM-21 จากผลทดสอบ LM-80)",
+        le: "ไม่ระบุในเอกสาร",
+        src: "ไม่พบในเอกสาร L&E", status: "miss",
+        remark: "ต้องขอรายงานผลการคำนวณ TM-21 จากทาง L&E"
+      },
+      {
+        clause: "3.14", param: "มาตรฐาน LM-80",
+        tor: "ชิป LED ต้องผ่านการทดสอบตามมาตรฐาน IES LM-80-15 หรือเทียบเท่า",
+        le: "ไม่ระบุในเอกสาร",
+        src: "ไม่พบในเอกสาร L&E", status: "miss",
+        remark: "ต้องขอใบรับรองผลทดสอบชิป LED มาตรฐาน IES LM-80-15 จากทาง L&E"
+      }
+    ];
+
+    let state = loadState();
+    let currentFilter = "all";
+    let searchQuery = "";
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length === DEFAULT_DATA.length) return parsed;
+        }
+      } catch (e) {}
+      return DEFAULT_DATA.map(d => ({ ...d }));
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function resetDefaults() {
+      state = DEFAULT_DATA.map(d => ({ ...d }));
+      saveState();
+      render();
+    }
+
+    function getTone(pct) {
+      if (pct >= 85) return "tone-green";
+      if (pct >= 60) return "tone-amber";
+      return "tone-red";
+    }
+
+    function applyKpiTone(elId, pct) {
+      const el = document.getElementById(elId);
+      el.classList.remove("tone-green", "tone-amber", "tone-red");
+      el.classList.add(getTone(pct));
+    }
+
+    function statusLabel(st) {
+      return {
+        pass: "ผ่าน (Pass)",
+        partial: "ผ่านบางส่วน (Partial)",
+        fail: "ไม่ผ่าน (Fail)",
+        miss: "ไม่ระบุ (Missing)"
+      }[st] || st;
+    }
+
+    function render() {
+      const total = state.length;
+      const counts = { pass: 0, partial: 0, fail: 0, miss: 0 };
+      state.forEach(item => counts[item.status]++);
+
+      const strictScore = counts.pass;
+      const weightedScore = counts.pass + counts.partial * 0.5;
+      const potentialScore = counts.pass + counts.partial + counts.miss;
+
+      const strictPct = (strictScore / total) * 100;
+      const weightedPct = (weightedScore / total) * 100;
+      const maxPct = (potentialScore / total) * 100;
+
+      // Update KPI cards
+      document.getElementById("val-strict").textContent = strictPct.toFixed(1) + "%";
+      document.getElementById("sub-strict").textContent = `ผ่านชัดเจน ${strictScore} จาก ${total} ข้อ`;
+      document.getElementById("bar-strict").style.width = strictPct + "%";
+      applyKpiTone("kpi-strict", strictPct);
+
+      document.getElementById("val-weighted").textContent = weightedPct.toFixed(1) + "%";
+      document.getElementById("sub-weighted").textContent = `${weightedScore.toFixed(1)} / ${total} คะแนน (ผ่าน ${counts.pass}, บางส่วน ${counts.partial})`;
+      document.getElementById("bar-weighted").style.width = weightedPct + "%";
+      applyKpiTone("kpi-weighted", weightedPct);
+
+      document.getElementById("val-max").textContent = maxPct.toFixed(1) + "%";
+      document.getElementById("sub-max").textContent = `${potentialScore} / ${total} ข้อ (ไม่รวมข้อที่ Fail ${counts.fail} ข้อ)`;
+      document.getElementById("bar-max").style.width = maxPct + "%";
+      applyKpiTone("kpi-max", maxPct);
+
+      // Update stacked distribution bar
+      const pctPass = (counts.pass / total) * 100;
+      const pctPartial = (counts.partial / total) * 100;
+      const pctFail = (counts.fail / total) * 100;
+      const pctMiss = (counts.miss / total) * 100;
+
+      const setSeg = (id, pct, cnt) => {
+        const el = document.getElementById(id);
+        el.style.width = pct + "%";
+        el.textContent = cnt > 0 && pct >= 9 ? `${pct.toFixed(0)}%` : "";
+      };
+      setSeg("seg-pass", pctPass, counts.pass);
+      setSeg("seg-partial", pctPartial, counts.partial);
+      setSeg("seg-fail", pctFail, counts.fail);
+      setSeg("seg-miss", pctMiss, counts.miss);
+
+      document.getElementById("legend-summary").innerHTML = `
+        <span class="legend-item"><span class="dot" style="background:#22c55e;"></span>ผ่าน: ${counts.pass} ข้อ (${pctPass.toFixed(1)}%)</span>
+        <span class="legend-item"><span class="dot" style="background:#f59e0b;"></span>ผ่านบางส่วน: ${counts.partial} ข้อ (${pctPartial.toFixed(1)}%)</span>
+        <span class="legend-item"><span class="dot" style="background:#ef4444;"></span>ไม่ผ่าน: ${counts.fail} ข้อ (${pctFail.toFixed(1)}%)</span>
+        <span class="legend-item"><span class="dot" style="background:#64748b;"></span>ไม่ระบุ: ${counts.miss} ข้อ (${pctMiss.toFixed(1)}%)</span>
+      `;
+
+      // Update filter pills counts
+      document.querySelector('[data-filter="all"]').textContent = `ทั้งหมด (${total})`;
+      document.querySelector('[data-filter="pass"]').textContent = `ผ่าน (${counts.pass})`;
+      document.querySelector('[data-filter="partial"]').textContent = `ผ่านบางส่วน (${counts.partial})`;
+      document.querySelector('[data-filter="fail"]').textContent = `ไม่ผ่าน (${counts.fail})`;
+      document.querySelector('[data-filter="miss"]').textContent = `ไม่ระบุ (${counts.miss})`;
+
+      // Render table rows
+      const tbody = document.getElementById("comparison-tbody");
+      tbody.innerHTML = "";
+      const q = searchQuery.trim().toLowerCase();
+
+      state.forEach((item, idx) => {
+        if (currentFilter !== "all" && item.status !== currentFilter) return;
+        const haystack = `${item.clause} ${item.param} ${item.tor} ${item.le} ${item.src} ${item.remark}`.toLowerCase();
+        if (q && !haystack.includes(q)) return;
+
+        const tr = document.createElement("tr");
+        tr.className = `status-${item.status}`;
+        const sStrict = item.status === "pass" ? "1.0" : "0.0";
+        const sWt = item.status === "pass" ? "1.0" : (item.status === "partial" ? "0.5" : "0.0");
+
+        tr.innerHTML = `
+          <td><span class="clause-badge">${item.clause}</span></td>
+          <td><strong>${item.param}</strong></td>
+          <td>${item.tor}</td>
+          <td>${item.le}</td>
+          <td>${item.src}</td>
+          <td>
+            <select class="status-select" data-idx="${idx}">
+              <option value="pass" ${item.status === "pass" ? "selected" : ""}>ผ่าน (Pass)</option>
+              <option value="partial" ${item.status === "partial" ? "selected" : ""}>ผ่านบางส่วน (Partial)</option>
+              <option value="fail" ${item.status === "fail" ? "selected" : ""}>ไม่ผ่าน (Fail)</option>
+              <option value="miss" ${item.status === "miss" ? "selected" : ""}>ไม่ระบุ (Missing)</option>
+            </select>
+          </td>
+          <td class="score-cell">${sStrict} / ${sWt}</td>
+          <td>${item.remark}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      tbody.querySelectorAll("select.status-select").forEach(sel => {
+        sel.addEventListener("change", (e) => {
+          const i = Number(e.target.dataset.idx);
+          state[i].status = e.target.value;
+          saveState();
+          render();
+        });
+      });
+    }
+
+    document.getElementById("filter-pills").addEventListener("click", (e) => {
+      const btn = e.target.closest(".pill");
+      if (!btn) return;
+      document.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      currentFilter = btn.dataset.filter;
+      render();
+    });
+
+    document.getElementById("search-input").addEventListener("input", (e) => {
+      searchQuery = e.target.value;
+      render();
+    });
+
+    function exportCSV() {
+      const headers = ["ข้อ TOR", "หัวข้อ", "ข้อกำหนด TOR", "ข้อมูล L&E", "แหล่งอ้างอิง", "สถานะ", "คะแนน Strict", "คะแนน Weighted", "หมายเหตุ"];
+      const rows = state.map(item => [
+        item.clause, item.param, item.tor, item.le, item.src, statusLabel(item.status),
+        item.status === "pass" ? 1 : 0,
+        item.status === "pass" ? 1 : (item.status === "partial" ? 0.5 : 0),
+        item.remark
+      ]);
+      const csv = "\uFEFF" + [headers, ...rows]
+        .map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(","))
+        .join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "LE_TOR_Compliance_Check.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    render();
+  </script>
+</body>
+</html>
